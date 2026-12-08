@@ -1,4 +1,5 @@
 // Pass a loaded scene node. This function only reads the subtree.
+// Report the counts in summary (and the ledger's summary) as they are.
 function auditIntegerLayout(root) {
   const properties = [
     'x', 'y', 'width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
@@ -15,7 +16,8 @@ function auditIntegerLayout(root) {
     checkedNodes++;
     const values = {};
     function check(property, value) {
-      if (typeof value === 'number' && Number.isFinite(value) && !Number.isInteger(value)) {
+      // Figmaが整数を単精度から復元したときの微差（0.001未満）は端数に数えない。
+      if (typeof value === 'number' && Number.isFinite(value) && Math.abs(value - Math.round(value)) >= 0.001) {
         values[property] = value;
       }
     }
@@ -51,7 +53,13 @@ function auditIntegerLayout(root) {
   }
 
   visit(root, null, ".");
-  return { checkedNodes, affectedNodes: findings.length, findings };
+  const summary = {
+    checkedNodes, affectedNodes: findings.length,
+    values: findings.reduce((total, finding) => total + Object.keys(finding.values).length, 0),
+    nodesInInstance: findings.filter(finding => finding.instanceId).length,
+    nodesOutsideInstance: findings.filter(finding => !finding.instanceId).length
+  };
+  return { summary, checkedNodes, affectedNodes: findings.length, findings };
 }
 
 // Classify each value using the layer's role in this design.

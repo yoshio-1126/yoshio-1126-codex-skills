@@ -1,4 +1,5 @@
 // 読み込み済みの対象を走査し、整数％以外の行高を文字範囲ごとに返す。
+// 件数は summary の値をそのまま報告する。
 function auditLineHeights(root) {
   const counts = { integerPercent: 0, pixels: 0, auto: 0, fractionalPercent: 0 };
   const findings = [];
@@ -39,7 +40,9 @@ function auditLineHeights(root) {
   try {
     figma.skipInvisibleInstanceChildren = false;
     visit(root);
-    return { textLayers, counts, findings };
+    const summary = { textLayers, needsFix: findings.length, pixels: counts.pixels, auto: counts.auto,
+      fractionalPercent: counts.fractionalPercent, integerPercent: counts.integerPercent };
+    return { summary, textLayers, counts, findings };
   } finally {
     figma.skipInvisibleInstanceChildren = previous;
   }
